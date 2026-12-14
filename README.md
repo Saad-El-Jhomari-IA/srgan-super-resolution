@@ -19,7 +19,7 @@ Image super-resolution project (**32×32 → 128×128**) based on the **SRGAN** 
 
 ## Run the Web App Locally
 
-1. Place your trained model (e.g., `gen_N10000_e8.h5`) in `models/`.
+1. Place your trained model in `models/`.
 2. Install the web dependencies:
    ```bash
    pip install -r web/requirements.txt
