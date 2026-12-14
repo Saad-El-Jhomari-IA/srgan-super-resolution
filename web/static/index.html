@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SRGAN — Super-Résolution ×4</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0284c7;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+    .container {
+      width: 100%;
+      max-width: 860px;
+      background: var(--card);
+      border-radius: 16px;
+      padding: 2rem;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+    }
+    h1 { margin-top: 0; font-size: 1.6rem; }
+    p.sub { color: var(--muted); margin-bottom: 1.5rem; }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: center;
+      margin-bottom: 1.5rem;
+    }
+    input[type="file"] {
+      background: #0f172a;
+      padding: 0.6rem;
+      border-radius: 8px;
+      color: var(--text);
+      border: 1px solid #334155;
+    }
+    button {
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      padding: 0.7rem 1.3rem;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:hover { background: var(--accent-hover); color: #fff; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .status { color: var(--muted); font-size: 0.95rem; margin-bottom: 1rem; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.5rem;
+    }
+    .panel {
+      background: #0f172a;
+      padding: 1rem;
+      border-radius: 12px;
+      text-align: center;
+      border: 1px solid #334155;
+    }
+    .panel h3 { margin: 0 0 0.8rem; font-size: 1rem; color: var(--muted); }
+    .panel img {
+      width: 256px;
+      height: 256px;
+      object-fit: contain;
+      border-radius: 8px;
+      background: #020617;
+    }
+    .pixelated { image-rendering: pixelated; }
+    a.download {
+      display: inline-block;
+      margin-top: 0.8rem;
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>SRGAN — Super-Résolution d'Images (×4)</h1>
+    <p class="sub">Importez une image pour tester la reconstruction 32×32 → 128×128 avec le générateur SRGAN.</p>
+
+    <div class="controls">
+      <input type="file" id="imageInput" accept="image/*" />
+      <button id="runBtn">Améliorer l'image</button>
+    </div>
+
+    <div class="status" id="status">Prêt.</div>
+
+    <div class="grid" id="results" style="display: none;">
+      <div class="panel">
+        <h3>Entrée Basse Résolution (32×32)</h3>
+        <img id="lrPreview" class="pixelated" alt="LR" />
+      </div>
+      <div class="panel">
+        <h3>Sortie SRGAN (128×128)</h3>
+        <img id="srPreview" alt="SR" />
+        <br />
+        <a id="downloadLink" class="download" download="srgan_128x128.png">Télécharger le résultat</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const imageInput = document.getElementById("imageInput");
+    const runBtn = document.getElementById("runBtn");
+    const statusEl = document.getElementById("status");
+    const resultsEl = document.getElementById("results");
+    const lrPreview = document.getElementById("lrPreview");
+    const srPreview = document.getElementById("srPreview");
+    const downloadLink = document.getElementById("downloadLink");
+
+    runBtn.addEventListener("click", async () => {
+      const file = imageInput.files[0];
+      if (!file) {
+        statusEl.textContent = "Sélectionne d'abord une image.";
+        return;
+      }
+
+      runBtn.disabled = true;
+      statusEl.textContent = "Inférence en cours...";
+
+      const formData = new FormData();
+      formData.append("file", file);
+
+      try {
+        const res = await fetch("/api/upscale", { method: "POST", body: formData });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Erreur serveur");
+
+        lrPreview.src = "data:image/png;base64," + data.lr_image_b64;
+        const srDataUrl = "data:image/png;base64," + data.sr_image_b64;
+        srPreview.src = srDataUrl;
+        downloadLink.href = srDataUrl;
+
+        resultsEl.style.display = "grid";
+        statusEl.textContent = "Reconstruction terminée (32×32 → 128×128).";
+      } catch (err) {
+        statusEl.textContent = "Erreur : " + err.message;
+      } finally {
+        runBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
